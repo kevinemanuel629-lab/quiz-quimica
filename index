@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Quiz de Química - Kevin Mendez</title>
+
+<style>
+
+body{
+background: linear-gradient(135deg,#000000,#111111,#000000);
+color:white;
+font-family:Arial, sans-serif;
+text-align:center;
+margin:0;
+padding:0;
+}
+
+.container{
+padding:20px;
+animation:fade 0.4s ease-in-out;
+}
+
+h1{
+font-size:35px;
+letter-spacing:1px;
+}
+
+button{
+background:white;
+color:black;
+border:none;
+padding:15px;
+margin:10px;
+width:80%;
+max-width:300px;
+font-size:16px;
+border-radius:15px;
+cursor:pointer;
+transition:0.3s;
+box-shadow:0 4px 10px rgba(255,255,255,0.1);
+}
+
+button:hover{
+transform:translateY(-3px);
+box-shadow:0 6px 15px rgba(255,255,255,0.2);
+}
+
+button:active{
+transform:scale(0.98);
+}
+
+.correcto{
+background:green !important;
+color:white;
+}
+
+.incorrecto{
+background:red !important;
+color:white;
+}
+
+.progreso{
+width:90%;
+height:12px;
+background:#222;
+margin:20px auto;
+border-radius:20px;
+overflow:hidden;
+}
+
+.barra{
+height:100%;
+background:linear-gradient(90deg, white, #aaa);
+width:0%;
+transition:0.4s;
+}
+
+.timer{
+font-size:22px;
+font-weight:bold;
+margin:10px;
+}
+
+.emoji{
+font-size:80px;
+}
+
+/* FONDO DIFICULTADES */
+
+.facil-bg{
+background: linear-gradient(135deg,#00b09b,#96c93d);
+min-height:100vh;
+}
+
+.medio-bg{
+background: linear-gradient(135deg,#f7971e,#ffd200);
+min-height:100vh;
+color:black;
+}
+
+.dificil-bg{
+background: linear-gradient(135deg,#ff416c,#ff4b2b);
+min-height:100vh;
+}
+
+@keyframes fade{
+from{
+opacity:0;
+transform:translateY(10px);
+}
+to{
+opacity:1;
+transform:translateY(0);
+}
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container" id="pantallaPrincipal">
+
+<h1>Quiz de Química</h1>
+
+<button onclick="mostrarDificultad()">Quiz</button>
+<br>
+<button onclick="mostrarVF()">Verdadero o Falso</button>
+
+<br><br>
+
+<button onclick="mostrarDesarrollador()">Desarrollador</button>
+
+</div>
+
+
+<div class="container" id="dificultad" style="display:none;">
+<h2>Dificultad</h2>
+
+<button onclick="iniciarQuiz('facil')">Fácil</button>
+<button onclick="iniciarQuiz('medio')">Intermedio</button>
+<button onclick="iniciarQuiz('dificil')">Difícil</button>
+
+<br>
+<button onclick="volver()">Volver</button>
+
+</div>
+
+
+<div class="container" id="quiz" style="display:none;">
+
+<div class="progreso">
+<div class="barra" id="barra"></div>
+</div>
+
+<div class="timer" id="timer"></div>
+
+<button onclick="volver()">Volver al inicio</button>
+
+<h2 id="pregunta"></h2>
+
+<div id="respuestas"></div>
+
+</div>
+
+
+<div class="container" id="vf" style="display:none;">
+
+<div class="progreso">
+<div class="barra" id="barraVF"></div>
+</div>
+
+<h2 id="preguntaVF"></h2>
+
+<button onclick="responderVF(true)">Verdadero</button>
+<button onclick="responderVF(false)">Falso</button>
+
+<button onclick="volver()">Volver al inicio</button>
+
+</div>
+
+
+<div class="container" id="resultado" style="display:none;">
+
+<h2>Resultado Final</h2>
+
+<h3 id="puntaje"></h3>
+<h3 id="nota"></h3>
+<h3 id="mensaje"></h3>
+
+<button onclick="volver()">Volver al inicio</button>
+
+</div>
+
+
+<div class="container" id="desarrollador" style="display:none;">
+
+<div class="emoji">🤵🏻‍♂️</div>
+<h2>Kevin Mendez</h2>
+
+<button onclick="volver()">Volver</button>
+
+</div>
+
+
+<script>
+
+let tiempo;
+let tiempoMax;
+let puntaje=0;
+
+let preguntas={
+facil:[
+{p:"¿Qué es el agua?",r:["Compuesto","Elemento","Mezcla"],c:0},
+{p:"¿Símbolo del oxígeno?",r:["O","Ox","Og"],c:0},
+{p:"¿Estado sólido tiene forma?",r:["Sí","No","A veces"],c:0},
+{p:"¿Número atómico del hidrógeno?",r:["1","2","3"],c:0},
+{p:"¿Gas que respiramos?",r:["Oxígeno","Helio","Nitrógeno"],c:0},
+{p:"¿Elemento más ligero?",r:["Hidrógeno","Oxígeno","Carbono"],c:0},
+{p:"¿El hielo es?",r:["Sólido","Líquido","Gas"],c:0},
+{p:"¿Tabla de elementos?",r:["Tabla periódica","Tabla química","Tabla base"],c:0},
+{p:"¿El aire es?",r:["Mezcla","Elemento","Compuesto"],c:0},
+{p:"¿El hierro es?",r:["Metal","Gas","Líquido"],c:0},
+{p:"¿El agua hierve a?",r:["100°C","50°C","10°C"],c:0},
+{p:"¿CO2 es?",r:["Dióxido de carbono","Oxígeno","Agua"],c:0}
+],
+
+medio:[
+{p:"¿Símbolo del sodio?",r:["Na","So","Sd"],c:0},
+{p:"¿pH 7 es?",r:["Neutro","Ácido","Base"],c:0},
+{p:"¿Átomo tiene?",r:["Protones","Solo neutrones","Nada"],c:0},
+{p:"¿Molécula es?",r:["Unión de átomos","Un átomo","Elemento"],c:0},
+{p:"¿NaCl es?",r:["Sal","Agua","Ácido"],c:0},
+{p:"¿Gas noble?",r:["Helio","Oxígeno","Carbono"],c:0},
+{p:"¿Ácido tiene pH?",r:["Menor a 7","Mayor a 7","7"],c:0},
+{p:"¿Base tiene pH?",r:["Mayor a 7","Menor a 7","7"],c:0},
+{p:"¿Electrón tiene carga?",r:["Negativa","Positiva","Neutra"],c:0},
+{p:"¿Protones?",r:["Positivos","Negativos","Neutros"],c:0},
+{p:"¿Neutrones?",r:["Neutros","Positivos","Negativos"],c:0},
+{p:"¿H2O es?",r:["Agua","Sal","Gas"],c:0}
+],
+
+dificil:[
+{p:"¿Número atómico?",r:["Protones","Electrones","Neutrones"],c:0},
+{p:"¿Enlace iónico?",r:["Metal + No metal","Metal + metal","Gas"],c:0},
+{p:"¿Enlace covalente?",r:["No metales","Metales","Gases"],c:0},
+{p:"¿Mol?",r:["Cantidad de sustancia","Masa","Volumen"],c:0},
+{p:"¿pH ácido?",r:["Menor 7","Mayor 7","7"],c:0},
+{p:"¿Electronegatividad?",r:["Atracción electrones","Masa","Carga"],c:0},
+{p:"¿Isótopos?",r:["Mismo elemento","Diferente elemento","Moléculas"],c:0},
+{p:"¿Valencia?",r:["Electrones externos","Protones","Neutrones"],c:0},
+{p:"¿Reacción química?",r:["Cambio sustancia","Cambio físico","Movimiento"],c:0},
+{p:"¿Catalizador?",r:["Acelera reacción","Frena","Nada"],c:0},
+{p:"¿Ácido?",r:["Libera H+","Libera O","Libera N"],c:0},
+{p:"¿Base?",r:["Acepta H+","Libera H","Nada"],c:0}
+]
+};
+
+let preguntasVF=[
+{p:"El agua es H2O",r:true},
+{p:"El oxígeno es metal",r:false},
+{p:"El hidrógeno es elemento",r:true},
+{p:"El hierro es gas",r:false},
+{p:"La sal es NaCl",r:true},
+{p:"El carbono es gas noble",r:false},
+{p:"El pH 7 es neutro",r:true},
+{p:"El oro es metal",r:true},
+{p:"El hielo es líquido",r:false},
+{p:"El aire es mezcla",r:true},
+{p:"El sodio es metal",r:true},
+{p:"El agua es elemento",r:false}
+];
+
+let actual=0;
+let tipo="";
+let actualVF=0;
+
+function mostrarResultado(total){
+
+document.body.className="";
+
+ocultarTodo();
+
+document.getElementById("resultado").style.display="block";
+
+let nota=(puntaje/total*10).toFixed(1);
+
+document.getElementById("puntaje").innerText="Puntaje: "+puntaje+" / "+total;
+document.getElementById("nota").innerText="Nota: "+nota+" / 10";
+
+let mensaje="";
+
+if(nota>=9) mensaje="Excelente 🧠";
+else if(nota>=7) mensaje="Muy bien 👍";
+else if(nota>=5) mensaje="Aprobado 🙂";
+else mensaje="Necesitas estudiar 📚";
+
+document.getElementById("mensaje").innerText=mensaje;
+
+}
+
+function iniciarTemporizador(seg){
+clearInterval(tiempo);
+let t=seg;
+
+document.getElementById("timer").innerText="⏱ "+t;
+
+tiempo=setInterval(()=>{
+t--;
+document.getElementById("timer").innerText="⏱ "+t;
+
+if(t<=0){
+clearInterval(tiempo);
+actual++;
+
+if(actual<preguntas[tipo].length){
+mostrarPregunta();
+}else{
+mostrarResultado(12);
+}
+
+}
+
+},1000);
+}
+
+function iniciarQuiz(nivel){
+
+puntaje=0;
+
+tipo=nivel;
+
+document.body.className="";
+
+if(nivel=="facil"){
+tiempoMax=30;
+document.body.classList.add("facil-bg");
+}
+
+if(nivel=="medio"){
+tiempoMax=20;
+document.body.classList.add("medio-bg");
+}
+
+if(nivel=="dificil"){
+tiempoMax=10;
+document.body.classList.add("dificil-bg");
+}
+
+actual=0;
+
+ocultarTodo();
+document.getElementById("quiz").style.display="block";
+
+mostrarPregunta();
+}
+
+function mostrarPregunta(){
+
+iniciarTemporizador(tiempoMax);
+
+let progreso=((actual+1)/12)*100;
+document.getElementById("barra").style.width=progreso+"%";
+
+let p=preguntas[tipo][actual];
+document.getElementById("pregunta").innerText=p.p;
+
+let html="";
+p.r.forEach((res,i)=>{
+html+=`<button onclick="responder(${i})">${res}</button>`;
+});
+
+document.getElementById("respuestas").innerHTML=html;
+
+}
+
+function responder(i){
+
+clearInterval(tiempo);
+
+let correcta=preguntas[tipo][actual].c;
+let botones=document.querySelectorAll("#respuestas button");
+
+if(i===correcta){
+puntaje++;
+}
+
+botones[correcta].classList.add("correcto");
+
+if(i!==correcta){
+botones[i].classList.add("incorrecto");
+}
+
+setTimeout(()=>{
+actual++;
+
+if(actual<preguntas[tipo].length){
+mostrarPregunta();
+}else{
+mostrarResultado(12);
+}
+
+},1000);
+
+}
+
+function mostrarVF(){
+document.body.className="";
+puntaje=0;
+actualVF=0;
+
+ocultarTodo();
+document.getElementById("vf").style.display="block";
+
+mostrarPreguntaVF();
+}
+
+function mostrarPreguntaVF(){
+
+let progreso=((actualVF+1)/12)*100;
+document.getElementById("barraVF").style.width=progreso+"%";
+
+document.getElementById("preguntaVF").innerText=preguntasVF[actualVF].p;
+
+}
+
+function responderVF(r){
+
+if(r===preguntasVF[actualVF].r){
+puntaje++;
+}
+
+actualVF++;
+
+if(actualVF<preguntasVF.length){
+mostrarPreguntaVF();
+}else{
+mostrarResultado(12);
+}
+
+}
+
+function mostrarDificultad(){
+document.body.className="";
+ocultarTodo();
+document.getElementById("dificultad").style.display="block";
+}
+
+function mostrarDesarrollador(){
+document.body.className="";
+ocultarTodo();
+document.getElementById("desarrollador").style.display="block";
+}
+
+function volver(){
+document.body.className="";
+clearInterval(tiempo);
+ocultarTodo();
+document.getElementById("pantallaPrincipal").style.display="block";
+}
+
+function ocultarTodo(){
+document.getElementById("pantallaPrincipal").style.display="none";
+document.getElementById("dificultad").style.display="none";
+document.getElementById("quiz").style.display="none";
+document.getElementById("vf").style.display="none";
+document.getElementById("resultado").style.display="none";
+document.getElementById("desarrollador").style.display="none";
+}
+
+</script>
+
+</body>
+</html>
